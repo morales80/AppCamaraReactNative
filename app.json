@@ -21,10 +21,20 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.lal0.appCamara"
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-build-properties",
+      [
+        "react-native-scanbot-barcode-scanner-sdk",
+        {
+          "licenseKey": ""
+        }
+      ]
+    ]
   }
 }

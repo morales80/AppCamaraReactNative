@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -11,7 +11,10 @@ import {
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 
-export default function Registrar() {
+import { db } from "../bd/firebaseConfig";
+import { ref, set } from "firebase/database";
+
+export default function Registrar({ navigation, route }) {
   const [nombre, setNombre] = useState("");
   const [marca, setMarca] = useState("");
   const [proveedor, setProveedor] = useState("");
@@ -28,6 +31,14 @@ export default function Registrar() {
   const [modalVisible, setModalVisible] = useState(false);
   const [error, setError] = useState("");
 
+  const { codigo } = route?.params || {};
+
+  useEffect(() => {
+    if (codigo) {
+      setCodigoBarras(codigo);
+    }
+  }, [codigo]);
+
   const guardar = () => {
     if (
       nombre.trim() === "" ||
@@ -38,37 +49,32 @@ export default function Registrar() {
       codigoBarras.trim() === "" ||
       stock.trim() === ""
     ) {
-      setError("Faltan campos por llenar o hay espacios vacíos");
+      setError("Faltan campos por llenar");
       setModalVisible(true);
       return;
     }
 
-    if (isNaN(precioCompra) || isNaN(precioVenta)) {
-      setError("Los precios deben ser números");
-      setModalVisible(true);
-      return;
-    }
+    const productoRef = ref(db, "productos/" + codigoBarras);
 
-    if (isNaN(stock) || parseInt(stock) < 0) {
-      setError("El stock debe ser un número válido");
-      setModalVisible(true);
-      return;
-    }
-
-    if (codigoBarras.length < 5) {
-      setError("El código de barras es muy corto");
-      setModalVisible(true);
-      return;
-    }
-
-    if (fechaCaducidad <= fechaCompra) {
-      setError("La fecha de caducidad debe ser después de la fecha de compra");
-      setModalVisible(true);
-      return;
-    }
-
-    setError("");
-    setModalVisible(true);
+    set(productoRef, {
+      nombre,
+      marca,
+      proveedor,
+      precioCompra,
+      precioVenta,
+      fechaCompra: fechaCompra.toISOString(),
+      fechaCaducidad: fechaCaducidad.toISOString(),
+      codigoBarras,
+      stock,
+    })
+      .then(() => {
+        setError(""); 
+        setModalVisible(true);
+      })
+      .catch(() => {
+        setError("Error al guardar");
+        setModalVisible(true);
+      });
   };
 
   return (
@@ -144,7 +150,10 @@ export default function Registrar() {
         onChangeText={setCodigoBarras}
       />
 
-      <Button title="Escanear Codigo de Barras" onPress={() => {}} />
+      <Button
+        title="Escanear Código de Barras"
+        onPress={() => navigation.navigate("Buscar")}
+      />
 
       <Text style={styles.label}>Cantidad en stock</Text>
       <TextInput
